@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+
+<div class="section-head">
+  <h1 class="section-title">Meus pedidos</h1>
+</div>
+
+<% if (payments.length === 0) { %>
+  <div class="card empty">
+    <p><strong>Você ainda não fez nenhuma compra.</strong></p>
+    <a href="/" class="btn">Ver e-books</a>
+  </div>
+<% } else { %>
+  <ul class="orders">
+    <% payments.forEach((payment) => { %>
+      <li class="order">
+        <div class="order__main">
+          <strong><%= payment.product.title %></strong>
+          <span class="muted small">
+            <%= new Date(payment.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %>
+          </span>
+        </div>
+        <span class="badge badge--<%= payment.status %>"><%= statusLabel(payment.status) %></span>
+        <span class="price"><%= formatBRL(payment.amountCents) %></span>
+        <a href="/pagamentos/<%= payment.id %>" class="btn btn--small btn--secondary">Detalhes</a>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<%- include('partials/footer') %>

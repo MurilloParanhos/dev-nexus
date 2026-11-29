@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | Dev Nexus</title>
+  <meta name="description" content="Dev Nexus — e-books de programação com pagamento via Pix.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a href="/" class="logo" aria-label="Dev Nexus — página inicial">
+        <%- include('logo-icon') %>
+        <span class="logo__text"><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
+      </a>
+
+      <form action="/" method="get" class="search" role="search">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="busca" class="sr-only">Buscar e-books</label>
+        <input id="busca" type="search" name="q" value="<%= searchQuery %>"
+               placeholder="Título, autor ou assunto..." maxlength="100" autocomplete="off">
+        <button type="submit" class="search__btn">Buscar</button>
+      </form>
+
+      <nav class="nav" aria-label="Conta">
+        <% if (currentUser) { %>
+          <a href="/meus-pedidos" class="nav__link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+            Meus pedidos
+          </a>
+          <span class="nav__user" title="<%= currentUser.email %>">Olá, <%= currentUser.name.split(' ')[0] %></span>
+          <form action="/logout" method="post" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button type="submit" class="nav__link nav__button">Sair</button>
+          </form>
+        <% } else { %>
+          <a href="/login" class="nav__link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+            Entrar
+          </a>
+          <a href="/cadastro" class="btn btn--small">Criar conta</a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container main">

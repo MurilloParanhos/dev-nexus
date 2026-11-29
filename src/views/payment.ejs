@@ -1,0 +1,84 @@
+<%- include('partials/header') %>
+
+<section class="card card--narrow payment"
+         data-payment-id="<%= payment.id %>" data-status="<%= payment.status %>">
+  <h1>Pagamento Pix</h1>
+
+  <% if (error) { %>
+    <div class="alert alert--error" role="alert"><%= error %></div>
+  <% } else if (synced) { %>
+    <div class="alert alert--info" role="status">Status consultado agora no gateway Pagsmile.</div>
+  <% } %>
+
+  <p>
+    Status:
+    <span class="badge badge--<%= payment.status %>"><%= statusLabel(payment.status) %></span>
+  </p>
+
+  <dl class="summary">
+    <div><dt>E-book</dt><dd><%= payment.product.title %></dd></div>
+    <div class="summary__total"><dt>Total</dt><dd><%= formatBRL(payment.amountCents) %></dd></div>
+  </dl>
+
+  <% if (payment.status === 'pending' && payment.pixCode) { %>
+    <p>Escaneie o QR Code no app do seu banco ou use o código "copia e cola":</p>
+
+    <img src="<%= qrCodeDataUrl %>" alt="QR Code do pagamento Pix" class="qrcode" width="260" height="260">
+
+    <label for="pix-code" class="field__label">Código Pix (copia e cola)</label>
+    <div class="copy">
+      <input id="pix-code" type="text" value="<%= payment.pixCode %>" readonly>
+      <button type="button" class="btn btn--small" data-copy="#pix-code">Copiar</button>
+    </div>
+
+    <p class="muted small" aria-live="polite">Esta página se atualiza sozinha quando o pagamento for confirmado.</p>
+
+    <form action="/pagamentos/<%= payment.id %>/consultar" method="post" class="form" data-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <button type="submit" class="btn btn--secondary btn--block">Consultar status no gateway</button>
+    </form>
+
+    <% if (paymentSimulationEnabled) { %>
+      <div class="simulate">
+        <p class="simulate__title">Ambiente de testes</p>
+        <p class="small">O sandbox da Pagsmile não movimenta dinheiro real e não permite pagar este Pix. Os botões abaixo simulam a notificação (webhook) que a Pagsmile enviaria, assinada e no mesmo formato:</p>
+        <div class="simulate__actions">
+          <form action="/pagamentos/<%= payment.id %>/simular" method="post" data-once>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <input type="hidden" name="action" value="approve">
+            <button type="submit" class="btn btn--small">Simular pagamento</button>
+          </form>
+          <form action="/pagamentos/<%= payment.id %>/simular" method="post" data-once>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <input type="hidden" name="action" value="decline">
+            <button type="submit" class="btn btn--small btn--secondary">Simular recusa</button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+  <% } else if (payment.status === 'approved') { %>
+    <div class="alert alert--success">Pagamento confirmado! Obrigado pela compra.</div>
+  <% } else if (payment.status === 'declined') { %>
+    <div class="alert alert--error">
+      O pagamento foi recusado. <a href="/checkout/<%= payment.product.slug %>">Tentar novamente</a>
+    </div>
+  <% } else if (payment.status === 'expired') { %>
+    <div class="alert alert--error">
+      O prazo para pagar este Pix terminou. <a href="/checkout/<%= payment.product.slug %>">Gerar um novo Pix</a>
+    </div>
+  <% } else if (payment.status === 'failed') { %>
+    <div class="alert alert--error">
+      Não foi possível gerar o Pix. <a href="/checkout/<%= payment.product.slug %>">Tentar novamente</a>
+    </div>
+  <% } %>
+
+  <p class="muted small">
+    Pedido <code><%= payment.id %></code>
+    <% if (payment.gatewayChargeId) { %><br>Cobrança na Pagsmile <code><%= payment.gatewayChargeId %></code><% } %>
+  </p>
+  <p><a href="/meus-pedidos">Meus pedidos</a> · <a href="/">Voltar para a vitrine</a></p>
+</section>
+
+<script src="/js/checkout.js"></script>
+<script src="/js/payment.js"></script>
+<%- include('partials/footer') %>

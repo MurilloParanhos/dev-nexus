@@ -1,0 +1,19 @@
+<%
+  const headings = {
+    403: 'Ação não permitida',
+    404: 'Não encontrado',
+    429: 'Muitas tentativas',
+  };
+%>
+<%- include('partials/header') %>
+
+<section class="card card--narrow">
+  <h1><%= headings[status] || 'Algo deu errado' %></h1>
+  <div class="alert alert--error" role="alert"><%= message %></div>
+  <% if (requestId) { %>
+    <p class="muted small">Código do erro: <code><%= requestId %></code></p>
+  <% } %>
+  <p><a href="/" class="btn">Voltar para a vitrine</a></p>
+</section>
+
+<%- include('partials/footer') %>

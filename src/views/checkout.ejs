@@ -1,0 +1,38 @@
+<%- include('partials/header') %>
+
+<section class="card card--narrow">
+  <h1>Finalizar compra</h1>
+
+  <% if (error) { %>
+    <div class="alert alert--error" role="alert"><%= error %></div>
+  <% } %>
+
+  <dl class="summary">
+    <div><dt>E-book</dt><dd><%= product.title %></dd></div>
+    <div><dt>Autor</dt><dd><%= product.author %></dd></div>
+    <div><dt>Comprador</dt><dd><%= currentUser.name %> (<%= currentUser.email %>)</dd></div>
+    <div class="summary__total"><dt>Total</dt><dd><%= formatBRL(product.price_cents) %></dd></div>
+  </dl>
+
+  <!-- O formulário envia o id do produto (o preço é buscado no banco pelo servidor) e o CPF. -->
+  <form action="/pagamentos" method="post" class="form" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+    <input type="hidden" name="productId" value="<%= product.id %>">
+
+    <div class="field">
+      <label for="cpf">CPF do pagador</label>
+      <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off"
+             maxlength="14" placeholder="000.000.000-00"
+             value="<%= values.cpf || '' %>" class="<%= errors.cpf ? 'is-invalid' : '' %>">
+      <p class="field__hint">Exigido pelo gateway para pagamentos via Pix. Não é salvo na loja.</p>
+      <% if (errors.cpf) { %><p class="field__error"><%= errors.cpf %></p><% } %>
+    </div>
+
+    <button type="submit" class="btn btn--block">Gerar Pix</button>
+  </form>
+
+  <p class="muted"><a href="/">← Voltar para a vitrine</a></p>
+</section>
+
+<script src="/js/checkout.js"></script>
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente (segredos) — só o .env.example vai para o repositório
+.env
+.env.*
+!.env.example
+
+# Logs e relatórios
+npm-debug.log*
+coverage/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

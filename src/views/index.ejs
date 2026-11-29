@@ -1,0 +1,85 @@
+<%- include('partials/header') %>
+
+<% if (!search) { %>
+  <section class="banner" aria-labelledby="banner-title">
+    <div class="banner__content">
+      <h1 id="banner-title" class="banner__title">
+        Aprenda. Evolua.<br><span class="banner__accent">Conquiste mais.</span>
+      </h1>
+      <p class="banner__text">E-books de programação para impulsionar seus estudos e sua carreira na tecnologia.</p>
+      <a href="#catalogo" class="btn btn--pill">
+        Explorar a loja
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <div class="banner__art" aria-hidden="true">
+      <div class="book book--back"></div>
+      <div class="book book--front">
+        <%- include('partials/logo-icon') %>
+        <span>Dev Nexus</span>
+      </div>
+    </div>
+
+    <svg class="banner__curve" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M300 300 C 400 250, 430 70, 600 0"/>
+    </svg>
+  </section>
+
+  <ul class="benefits" aria-label="Vantagens">
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12z"/><path d="m8.5 12 3.5-3.5 3.5 3.5-3.5 3.5z"/></svg>
+      Pagamento via Pix
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      Acesso após a confirmação
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-6 10a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>
+      Ambiente de testes, sem cobranças reais
+    </li>
+  </ul>
+<% } %>
+
+<section id="catalogo" class="catalog" aria-labelledby="catalog-title">
+  <div class="section-head">
+    <h2 id="catalog-title" class="section-title">
+      <%= search ? `Resultados para "${search}"` : 'E-books em destaque' %>
+    </h2>
+    <% if (search) { %>
+      <a href="/" class="link-arrow">Ver todos
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    <% } %>
+  </div>
+
+  <% if (products.length === 0) { %>
+    <div class="card empty">
+      <p><strong>Nenhum e-book encontrado.</strong></p>
+      <p class="muted">Tente buscar por outro título, autor ou assunto.</p>
+      <a href="/" class="btn">Ver todos os e-books</a>
+    </div>
+  <% } else { %>
+    <ul class="grid">
+      <% products.forEach((product) => { %>
+        <li class="product">
+          <div class="cover cover--<%= product.cover_theme %>" aria-hidden="true">
+            <span class="cover__label"><%= product.cover_label || product.title.charAt(0) %></span>
+          </div>
+          <div class="product__body">
+            <h3 class="product__title"><%= product.title %></h3>
+            <p class="product__author">por <%= product.author %></p>
+            <p class="product__description"><%= product.description %></p>
+            <div class="product__footer">
+              <span class="price"><%= formatBRL(product.price_cents) %></span>
+              <a href="/checkout/<%= product.slug %>" class="btn btn--small" aria-label="Comprar <%= product.title %>">Comprar</a>
+            </div>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>
