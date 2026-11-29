@@ -25,17 +25,60 @@
       </a>
     </div>
 
-    <div class="banner__art" aria-hidden="true">
-      <div class="book book--back"></div>
-      <div class="book book--front">
-        <img src="/img/logo-dark.svg" class="book__logo" alt="" width="64" height="64">
-        <span><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
+    <%#
+      Cena do logo (só decorativa, por isso aria-hidden):
+      feixe de luz vindo de cima + logo em relevo + brilho metálico + reflexo embaixo.
+      Toda a animação é CSS (ver "Logo animado do banner" no style.css).
+    %>
+    <div class="banner__art hero-logo" aria-hidden="true">
+      <div class="hero-logo__spot"></div>
+
+      <div class="hero-logo__mark">
+        <%#
+          Ícone + texto num único SVG. A faixa de luz (retângulo inclinado 25°) anda da
+          esquerda para a direita e só aparece DENTRO do livro e das letras, porque está
+          recortada pelo clipPath (que tem o mesmo retângulo do livro e o mesmo texto).
+        %>
+        <svg class="hero-logo__svg" viewBox="0 0 270 64">
+          <defs>
+            <clipPath id="hero-logo-clip">
+              <rect x="10" y="8" width="44" height="48" rx="7"/>
+              <text class="hero-logo__text" x="70" y="46" font-family="Outfit, Inter, sans-serif" font-weight="700" font-size="44" letter-spacing="-1.2">DevNexus</text>
+            </clipPath>
+            <linearGradient id="hero-logo-shine" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="0.5" stop-color="#fff" stop-opacity="0.92"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <%# Ícone (mesmo desenho do logo-dark.svg) %>
+          <rect x="10" y="8" width="44" height="48" rx="7" fill="#3F3F46"/>
+          <rect x="10" y="8" width="9" height="48" rx="3.5" fill="#52525B"/>
+          <path d="M30 26l-5 6 5 6M44 26l5 6-5 6M39 23l-4 18" stroke="#FAFAFA" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <%# Texto: "Dev" escuro e "Nexus" prata %>
+          <text class="hero-logo__text" x="70" y="46" font-family="Outfit, Inter, sans-serif" font-weight="700" font-size="44" letter-spacing="-1.2"><tspan class="hero-logo__dev">Dev</tspan><tspan class="hero-logo__nexus">Nexus</tspan></text>
+
+          <%# Faixa de brilho %>
+          <g clip-path="url(#hero-logo-clip)">
+            <g transform="rotate(25 135 32)">
+              <rect class="hero-logo__sweep" x="-110" y="-140" width="52" height="344" fill="url(#hero-logo-shine)"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <%# Reflexo: cópia invertida e apagada do logo (sem brilho), como num piso brilhante %>
+      <div class="hero-logo__mirror">
+        <svg class="hero-logo__svg" viewBox="0 0 270 64">
+          <rect x="10" y="8" width="44" height="48" rx="7" fill="#3F3F46"/>
+          <rect x="10" y="8" width="9" height="48" rx="3.5" fill="#52525B"/>
+          <path d="M30 26l-5 6 5 6M44 26l5 6-5 6M39 23l-4 18" stroke="#FAFAFA" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text class="hero-logo__text" x="70" y="46" font-family="Outfit, Inter, sans-serif" font-weight="700" font-size="44" letter-spacing="-1.2"><tspan class="hero-logo__dev">Dev</tspan><tspan class="hero-logo__nexus">Nexus</tspan></text>
+        </svg>
       </div>
     </div>
-
-    <svg class="banner__curve" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M300 300 C 400 250, 430 70, 600 0"/>
-    </svg>
   </section>
 
   <ul class="benefits" aria-label="Vantagens">
