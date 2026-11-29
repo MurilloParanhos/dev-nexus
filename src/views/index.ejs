@@ -1,5 +1,17 @@
 <%- include('partials/header') %>
 
+<% if (currentUser && !search) { %>
+  <section class="welcome" aria-label="Boas-vindas">
+    <span class="avatar avatar--xl" aria-hidden="true"><%= initials(currentUser.name) %></span>
+    <div>
+      <h1 class="welcome__title">Bem-vindo(a) de volta, <%= currentUser.name.split(' ')[0] %></h1>
+      <a href="/meus-pedidos" class="welcome__link">Ver meus pedidos</a>
+      ·
+      <a href="/minha-biblioteca" class="welcome__link">Minha biblioteca</a>
+    </div>
+  </section>
+<% } %>
+
 <% if (!search) { %>
   <section class="banner" aria-labelledby="banner-title">
     <div class="banner__content">
@@ -16,8 +28,8 @@
     <div class="banner__art" aria-hidden="true">
       <div class="book book--back"></div>
       <div class="book book--front">
-        <%- include('partials/logo-icon') %>
-        <span>Dev Nexus</span>
+        <img src="/img/logo-dark.svg" class="book__logo" alt="" width="64" height="64">
+        <span><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
       </div>
     </div>
 
@@ -40,12 +52,31 @@
       Ambiente de testes, sem cobranças reais
     </li>
   </ul>
+
+  <section class="explore" aria-labelledby="explore-title">
+    <div class="section-head">
+      <h2 id="explore-title" class="section-title">Explore por área</h2>
+    </div>
+    <ul class="area-cards">
+      <% areas.forEach((area) => { %>
+        <li>
+          <a href="/areas/<%= area.slug %>" class="area-card area-card--<%= area.icon %>">
+            <span class="area-card__icon"><%- include('partials/category-icon', { icon: area.icon }) %></span>
+            <span class="area-card__name"><%= area.name %></span>
+            <span class="area-card__count">
+              <%= area.product_count %> <%= area.product_count === 1 ? 'e-book' : 'e-books' %>
+            </span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
 <% } %>
 
 <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
   <div class="section-head">
     <h2 id="catalog-title" class="section-title">
-      <%= search ? `Resultados para "${search}"` : 'E-books em destaque' %>
+      <%= search ? `Resultados para "${search}"` : 'Todos os e-books' %>
     </h2>
     <% if (search) { %>
       <a href="/" class="link-arrow">Ver todos
@@ -63,20 +94,7 @@
   <% } else { %>
     <ul class="grid">
       <% products.forEach((product) => { %>
-        <li class="product">
-          <div class="cover cover--<%= product.cover_theme %>" aria-hidden="true">
-            <span class="cover__label"><%= product.cover_label || product.title.charAt(0) %></span>
-          </div>
-          <div class="product__body">
-            <h3 class="product__title"><%= product.title %></h3>
-            <p class="product__author">por <%= product.author %></p>
-            <p class="product__description"><%= product.description %></p>
-            <div class="product__footer">
-              <span class="price"><%= formatBRL(product.price_cents) %></span>
-              <a href="/checkout/<%= product.slug %>" class="btn btn--small" aria-label="Comprar <%= product.title %>">Comprar</a>
-            </div>
-          </div>
-        </li>
+        <%- include('partials/product-card', { product }) %>
       <% }) %>
     </ul>
   <% } %>

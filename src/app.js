@@ -6,8 +6,18 @@ const sessionMiddleware = require('./config/session');
 const { helmetMiddleware } = require('./config/security');
 const csrfProtection = require('./middlewares/csrf');
 const routes = require('./routes');
+const categoryService = require('./services/category.service');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
-const { formatBRL, statusLabel } = require('./utils/format');
+const { formatBRL, statusLabel, initials, formatDate } = require('./utils/format');
+
+// Faixa de aviso no topo do site. Ao fechar, o navegador guarda um cookie com este id;
+// trocar o id faz um aviso NOVO aparecer de novo para todo mundo.
+const ANNOUNCEMENT = {
+  id: 'back-end-2026',
+  text: 'Novidade: e-books de Back-end com Java, Go e PHP.',
+  linkText: 'Ver área',
+  href: '/areas/back-end',
+};
 
 const app = express();
 
@@ -23,6 +33,8 @@ app.set('views', path.join(__dirname, 'views'));
 // Funções disponíveis em todas as views
 app.locals.formatBRL = formatBRL;
 app.locals.statusLabel = statusLabel;
+app.locals.initials = initials;
+app.locals.formatDate = formatDate;
 // Mostra os botões "Simular pagamento/recusa" só fora de produção
 app.locals.paymentSimulationEnabled = env.NODE_ENV !== 'production';
 
@@ -35,6 +47,18 @@ app.use((req, res, next) => {
   res.locals.currentUser = null;
   res.locals.searchQuery = '';
   res.locals.csrfToken = () => '';
+  res.locals.categories = [];
+  res.locals.currentCategorySlug = null;
+  res.locals.currentPath = req.path; // destaca o item atual no menu lateral
+  res.locals.cartCount = 0;
+  res.locals.cartIds = [];
+  res.locals.ownedIds = [];
+  res.locals.flash = null;
+  res.locals.currentUrl = '/';
+  // O cookie é lido aqui no servidor (e não só no navegador) para a faixa já vir
+  // escondida no HTML, sem "piscar" na tela antes de sumir.
+  const dismissed = (req.headers.cookie || '').includes(`announcement_closed=${ANNOUNCEMENT.id}`);
+  res.locals.announcement = dismissed ? null : ANNOUNCEMENT;
   next();
 });
 
@@ -60,9 +84,21 @@ app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 // 5) Sessão de login (guardada no Postgres)
 app.use(sessionMiddleware);
 
-// 6) Usuário logado disponível em todas as views (ex.: no cabeçalho)
-app.use((req, res, next) => {
+// 6) Usuário logado e menu de áreas disponíveis em todas as views (cabeçalho).
+//    A API (JSON) não usa o menu, então não consulta as áreas.
+app.use(async (req, res, next) => {
   res.locals.currentUser = req.session.user || null;
+  res.locals.categories = req.originalUrl.startsWith('/api/')
+    ? []
+    : await categoryService.listCategories();
+  res.locals.currentCategorySlug = null;
+  res.locals.cartCount = Array.isArray(req.session.cart) ? req.session.cart.length : 0;
+  res.locals.currentUrl = req.originalUrl; // para voltar à mesma página depois de um POST
+
+  // "Flash": mensagem guardada na sessão para aparecer UMA vez, na próxima página
+  // (ex.: "adicionado ao carrinho" depois do redirect). Lida e apagada aqui.
+  res.locals.flash = req.session.flash || null;
+  if (req.session.flash) delete req.session.flash;
   next();
 });
 

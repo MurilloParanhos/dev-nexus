@@ -21,4 +21,18 @@ function statusLabel(status) {
   return STATUS_LABELS[status] || status;
 }
 
-module.exports = { formatBRL, statusLabel };
+// "Murillo Paranhos Machado" -> "MM" (primeira letra do primeiro e do último nome)
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0];
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (first + last).toUpperCase();
+}
+
+// Data no fuso de Brasília: "29/11/2026"
+function formatDate(value) {
+  return new Date(value).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+}
+
+module.exports = { formatBRL, statusLabel, initials, formatDate };

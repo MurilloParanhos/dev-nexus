@@ -27,7 +27,8 @@ async function list(req, res) {
   return res.json(payments);
 }
 
-// POST /api/payments  body: { "productId": 1, "cpf": "110.323.418-82" }
+// POST /api/payments  body: { "productIds": [1, 5], "cpf": "110.323.418-82" }
+// Cria um pedido com um ou mais e-books e um único Pix com o total.
 // Nome e e-mail do cliente vêm do usuário logado.
 async function create(req, res) {
   const parsed = createPaymentSchema.safeParse(req.body);
@@ -36,7 +37,7 @@ async function create(req, res) {
   const { user } = req.session;
   const payment = await paymentService.createPayment({
     userId: user.id,
-    productId: parsed.data.productId,
+    productIds: parsed.data.productIds,
     customer: { name: user.name, email: user.email, cpf: parsed.data.cpf },
   });
 

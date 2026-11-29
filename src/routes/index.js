@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const authRoutes = require('./auth.routes');
 const shopRoutes = require('./shop.routes');
+const cartRoutes = require('./cart.routes');
 const paymentsApiRoutes = require('./api/payments.routes');
 const webhooksApiRoutes = require('./api/webhooks.routes');
 
@@ -18,5 +19,6 @@ router.use('/api/webhooks', webhooksApiRoutes);
 // Páginas (HTML)
 router.use(authRoutes);
 router.use(shopRoutes);
+router.use(cartRoutes);
 
 module.exports = router;

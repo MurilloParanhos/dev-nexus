@@ -1,0 +1,85 @@
+<%- include('partials/header') %>
+
+<div class="section-head">
+  <h1 class="section-title">Carrinho</h1>
+</div>
+
+<% if (cart.removed.length > 0) { %>
+  <div class="alert alert--info" role="status">
+    Removemos do seu carrinho: <%= cart.removed.join(', ') %>.
+  </div>
+<% } %>
+
+<% if (cart.items.length === 0) { %>
+  <div class="card empty">
+    <p><strong>Seu carrinho está vazio.</strong></p>
+    <p class="muted">Adicione e-books pela vitrine ou pelas áreas.</p>
+    <a href="/" class="btn">Explorar e-books</a>
+  </div>
+<% } else { %>
+  <div class="cart">
+    <section class="cart__items" aria-label="E-books no carrinho">
+      <ul class="cart-list">
+        <% cart.items.forEach((item) => { %>
+          <li class="cart-item">
+            <div class="cover cover--<%= item.cover_theme %> cart-item__cover" aria-hidden="true">
+              <span class="cover__label"><%= item.cover_label || item.title.charAt(0) %></span>
+            </div>
+            <div class="cart-item__info">
+              <strong><%= item.title %></strong>
+              <span class="muted small">por <%= item.author %><% if (item.category_name) { %> · <%= item.category_name %><% } %></span>
+            </div>
+            <span class="price"><%= formatBRL(item.price_cents) %></span>
+            <form action="/carrinho/itens/<%= item.id %>/remover" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+              <button type="submit" class="cart-item__remove" aria-label="Remover <%= item.title %> do carrinho">Remover</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+      <a href="/" class="link-arrow">Continuar comprando
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <aside class="card cart__summary" aria-label="Resumo do pedido">
+      <h2>Resumo</h2>
+
+      <% if (error) { %>
+        <div class="alert alert--error" role="alert"><%= error %></div>
+      <% } %>
+
+      <dl class="summary">
+        <div>
+          <dt><%= cart.items.length %> <%= cart.items.length === 1 ? 'e-book' : 'e-books' %></dt>
+          <dd><%= formatBRL(cart.totalCents) %></dd>
+        </div>
+        <div class="summary__total"><dt>Total</dt><dd><%= formatBRL(cart.totalCents) %></dd></div>
+      </dl>
+
+      <% if (currentUser) { %>
+        <form action="/carrinho/finalizar" method="post" class="form" data-once novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <div class="field">
+            <label for="cpf">CPF do pagador</label>
+            <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off"
+                   maxlength="14" placeholder="000.000.000-00"
+                   value="<%= values.cpf || '' %>" class="<%= errors.cpf ? 'is-invalid' : '' %>">
+            <p class="field__hint">Exigido pelo gateway para pagamentos via Pix. Não é salvo na loja.</p>
+            <% if (errors.cpf) { %><p class="field__error"><%= errors.cpf %></p><% } %>
+          </div>
+          <button type="submit" class="btn btn--block">Gerar Pix de <%= formatBRL(cart.totalCents) %></button>
+        </form>
+      <% } else { %>
+        <p class="muted">Para finalizar a compra, entre na sua conta. Seu carrinho fica guardado.</p>
+        <div class="cart__auth">
+          <a href="/carrinho/entrar" class="btn btn--block">Entrar para finalizar</a>
+          <a href="/carrinho/entrar?modo=cadastro" class="btn btn--block btn--secondary">Criar conta grátis</a>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+<% } %>
+
+<script src="/js/checkout.js"></script>
+<%- include('partials/footer') %>

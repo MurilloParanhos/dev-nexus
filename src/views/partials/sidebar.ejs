@@ -1,0 +1,93 @@
+<%#
+  Menu lateral. No desktop fica fixo à esquerda; no celular fica escondido
+  e abre pelo botão ☰ do cabeçalho (ver public/js/layout.js).
+  Só tem itens que existem de verdade na loja.
+%>
+<%
+  const isActive = (path) => currentPath === path;
+  const linkAttrs = (path) => (isActive(path) ? 'class="sidebar__link is-active" aria-current="page"' : 'class="sidebar__link"');
+  const inArea = currentPath.startsWith('/areas/');
+%>
+<aside id="sidebar" class="sidebar" aria-label="Menu principal">
+  <div class="sidebar__top">
+    <span class="sidebar__title">Menu</span>
+    <button type="button" class="sidebar__close" data-sidebar-close aria-label="Fechar menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <nav class="sidebar__nav">
+    <a href="/" <%- linkAttrs('/') %>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>
+      Início
+    </a>
+    <a href="/carrinho" <%- linkAttrs('/carrinho') %>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6.2"/></svg>
+      Carrinho
+      <% if (cartCount > 0) { %><span class="sidebar__count"><%= cartCount %></span><% } %>
+    </a>
+    <% if (currentUser) { %>
+      <a href="/minha-biblioteca" <%- linkAttrs('/minha-biblioteca') %>>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+        Minha biblioteca
+      </a>
+      <a href="/meus-pedidos" <%- linkAttrs('/meus-pedidos') %>>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+        Meus pedidos
+      </a>
+    <% } %>
+  </nav>
+
+  <div class="sidebar__cta">
+    <% if (currentUser) { %>
+      <a href="/#catalogo" class="btn btn--block">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+        Explorar e-books
+      </a>
+    <% } else { %>
+      <a href="/cadastro" class="btn btn--block">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+        Criar conta grátis
+      </a>
+    <% } %>
+  </div>
+
+  <% if (categories.length > 0) { %>
+    <details class="sidebar__group" <%= inArea || currentPath === '/' ? 'open' : '' %>>
+      <summary class="sidebar__link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Áreas
+        <svg class="sidebar__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sidebar__sub">
+        <% categories.forEach((category) => { %>
+          <a href="/areas/<%= category.slug %>"
+             class="sidebar__sublink <%= category.slug === currentCategorySlug ? 'is-active' : '' %>"
+             <%- category.slug === currentCategorySlug ? 'aria-current="page"' : '' %>>
+            <%- include('category-icon', { icon: category.icon }) %>
+            <span><%= category.name %></span>
+            <% if (category.badge) { %><span class="sidebar__badge"><%= category.badge %></span><% } %>
+          </a>
+        <% }) %>
+      </div>
+    </details>
+  <% } %>
+
+  <div class="sidebar__bottom">
+    <% if (currentUser) { %>
+      <form action="/logout" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <button type="submit" class="sidebar__link sidebar__button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          Sair
+        </button>
+      </form>
+    <% } else { %>
+      <a href="/login" <%- linkAttrs('/login') %>>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+        Entrar
+      </a>
+    <% } %>
+  </div>
+</aside>
+<div class="sidebar-backdrop" data-sidebar-close hidden></div>

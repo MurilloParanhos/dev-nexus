@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+
+<nav class="breadcrumb" aria-label="Você está em">
+  <a href="/">Início</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page"><%= category.name %></span>
+</nav>
+
+<section class="area-hero area-hero--<%= category.icon %>" aria-labelledby="area-title">
+  <span class="area-hero__icon"><%- include('partials/category-icon', { icon: category.icon }) %></span>
+  <div>
+    <h1 id="area-title" class="area-hero__title"><%= category.name %></h1>
+    <p class="area-hero__text"><%= category.description %></p>
+    <p class="area-hero__count">
+      <%= products.length %> <%= products.length === 1 ? 'e-book disponível' : 'e-books disponíveis' %>
+    </p>
+  </div>
+</section>
+
+<section class="catalog" aria-label="E-books de <%= category.name %>">
+  <% if (products.length === 0) { %>
+    <div class="card empty">
+      <p><strong>Ainda não há e-books nesta área.</strong></p>
+      <p class="muted">Novos títulos chegam em breve. Enquanto isso, explore as outras áreas.</p>
+      <a href="/" class="btn">Ver todos os e-books</a>
+    </div>
+  <% } else { %>
+    <ul class="grid">
+      <% products.forEach((product) => { %>
+        <%- include('partials/product-card', { product }) %>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

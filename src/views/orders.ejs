@@ -14,7 +14,11 @@
     <% payments.forEach((payment) => { %>
       <li class="order">
         <div class="order__main">
-          <strong><%= payment.product.title %></strong>
+          <strong>
+            <%= payment.items[0] ? payment.items[0].title : 'Pedido' %><% if (payment.items.length > 1) { %>
+              <span class="muted">+ <%= payment.items.length - 1 %> <%= payment.items.length - 1 === 1 ? 'e-book' : 'e-books' %></span>
+            <% } %>
+          </strong>
           <span class="muted small">
             <%= new Date(payment.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %>
           </span>

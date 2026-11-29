@@ -9,6 +9,9 @@ const { notificationSchema } = require('../validators/payment.schemas');
 // completo, fora de produção existe a "simulação" (ver simulatePayment abaixo).
 const SIMULATION_ENABLED = env.NODE_ENV !== 'production';
 
+// Limite de e-books por pedido (também é o limite do carrinho).
+const MAX_ITEMS_PER_ORDER = 20;
+
 // Converte a linha do banco (snake_case) no formato que a API devolve (camelCase).
 // Também escolhe o que expor: a resposta bruta do gateway, por exemplo, fica de fora.
 function toPublic(row) {
@@ -17,7 +20,7 @@ function toPublic(row) {
     status: row.status,
     amountCents: row.amount_cents,
     currency: 'BRL',
-    product: { id: Number(row.product_id), slug: row.product_slug, title: row.product_title },
+    items: row.items,
     pixCode: row.pix_code,
     gatewayChargeId: row.gateway_charge_id,
     createdAt: row.created_at,
@@ -25,10 +28,34 @@ function toPublic(row) {
   };
 }
 
-const SELECT_WITH_PRODUCT = `
-  SELECT p.*, pr.slug AS product_slug, pr.title AS product_title
-    FROM payments p
-    JOIN products pr ON pr.id = p.product_id`;
+/**
+ * Pedidos com os seus e-books numa consulta só.
+ * json_agg junta as linhas de payment_items de cada pedido num array JSON
+ * ("items"), já no formato que a API devolve. FILTER evita um item "vazio"
+ * quando o pedido não tem itens; COALESCE troca o NULL por [].
+ */
+function selectPayments(where) {
+  return `
+    SELECT p.*,
+           COALESCE(
+             json_agg(
+               json_build_object(
+                 'productId', pr.id,
+                 'slug', pr.slug,
+                 'title', pr.title,
+                 'unitPriceCents', pi.unit_price_cents,
+                 'coverTheme', pr.cover_theme,
+                 'coverLabel', pr.cover_label
+               ) ORDER BY pr.title
+             ) FILTER (WHERE pi.product_id IS NOT NULL),
+             '[]'
+           ) AS items
+      FROM payments p
+      LEFT JOIN payment_items pi ON pi.payment_id = p.id
+      LEFT JOIN products pr ON pr.id = pi.product_id
+     WHERE ${where}
+     GROUP BY p.id`;
+}
 
 /**
  * Máquina de estados do pagamento: para cada status novo, de quais status
@@ -82,7 +109,7 @@ async function applyStatusChange({ paymentId, newStatus, gatewayStatus, source, 
  * assim não revelamos nem que aquele pagamento existe.
  */
 async function getPaymentForUser(paymentId, userId) {
-  const { rows } = await query(`${SELECT_WITH_PRODUCT} WHERE p.id = $1 AND p.user_id = $2`, [
+  const { rows } = await query(selectPayments('p.id = $1 AND p.user_id = $2'), [
     paymentId,
     userId,
   ]);
@@ -92,41 +119,111 @@ async function getPaymentForUser(paymentId, userId) {
 
 // Histórico de compras do usuário, mais recentes primeiro.
 async function listPaymentsForUser(userId) {
-  const { rows } = await query(
-    `${SELECT_WITH_PRODUCT} WHERE p.user_id = $1 ORDER BY p.created_at DESC`,
-    [userId],
-  );
+  const { rows } = await query(`${selectPayments('p.user_id = $1')} ORDER BY p.created_at DESC`, [
+    userId,
+  ]);
   return rows.map(toPublic);
 }
 
 /**
- * Fluxo de criação de um pagamento Pix:
- * 1. Confere se o e-book existe e pega o preço DO BANCO (nunca do navegador,
- *    senão alguém poderia mandar "price=0,01").
- * 2. Grava o pagamento como "pending" ANTES de chamar o gateway: assim temos um id
- *    para mandar como out_trade_no e fica registrada a tentativa mesmo se o gateway falhar.
- * 3. Chama a Pagsmile (o CPF vai só para o gateway; não é salvo no nosso banco).
- * 4. Salva o que o gateway devolveu (id da cobrança, status, código Pix).
+ * Ids dos e-books que o usuário já comprou (pedido aprovado).
+ * Usado para não deixar comprar o mesmo e-book duas vezes.
+ */
+async function listOwnedProductIds(userId) {
+  if (!userId) return [];
+  const { rows } = await query(
+    `SELECT DISTINCT pi.product_id
+       FROM payment_items pi
+       JOIN payments p ON p.id = pi.payment_id
+      WHERE p.user_id = $1 AND p.status = 'approved'`,
+    [userId],
+  );
+  return rows.map((r) => Number(r.product_id)); // BIGINT chega do pg como texto
+}
+
+/**
+ * "Minha biblioteca": e-books que o usuário comprou (pagamento aprovado).
+ * Se a pessoa comprou o mesmo e-book duas vezes, ele aparece uma vez só (GROUP BY),
+ * com a data e o pedido da compra mais recente. Estornados não entram.
+ */
+async function listLibraryForUser(userId) {
+  const { rows } = await query(
+    `SELECT pr.slug, pr.title, pr.author, pr.cover_theme, pr.cover_label,
+            c.short_name AS category_short_name,
+            MAX(p.updated_at) AS purchased_at,
+            (ARRAY_AGG(p.id ORDER BY p.updated_at DESC))[1] AS payment_id
+       FROM payments p
+       JOIN payment_items pi ON pi.payment_id = p.id
+       JOIN products pr ON pr.id = pi.product_id
+       LEFT JOIN categories c ON c.id = pr.category_id
+      WHERE p.user_id = $1 AND p.status = 'approved'
+      GROUP BY pr.id, c.id
+      ORDER BY purchased_at DESC`,
+    [userId],
+  );
+  return rows;
+}
+
+/**
+ * Fluxo de criação de um pedido com Pix (um ou vários e-books):
+ * 1. Confere se todos os e-books existem e pega os preços DO BANCO (nunca do
+ *    navegador, senão alguém poderia mandar "price=0,01").
+ * 2. Recusa e-books que o usuário já comprou.
+ * 3. Grava o pedido ("pending") e os itens numa transação, ANTES de chamar o
+ *    gateway: assim temos um id para mandar como out_trade_no e a tentativa fica
+ *    registrada mesmo se o gateway falhar.
+ * 4. Chama a Pagsmile com o TOTAL (o CPF vai só para o gateway; não é salvo).
+ * 5. Salva o que o gateway devolveu (id da cobrança, status, código Pix).
+ * @param {number[]} productIds
  * @param {{ name: string, email: string, cpf: string }} customer
  */
-async function createPayment({ userId, productId, customer }) {
-  const product = await productService.findActiveById(productId);
-  if (!product) throw new AppError('E-book não encontrado', 404);
+async function createPayment({ userId, productIds, customer }) {
+  const ids = [...new Set(productIds.map(Number))]; // remove repetidos
+  if (ids.length === 0) throw new AppError('Seu carrinho está vazio.', 400);
+  if (ids.length > MAX_ITEMS_PER_ORDER) {
+    throw new AppError(`Um pedido pode ter no máximo ${MAX_ITEMS_PER_ORDER} e-books.`, 400);
+  }
 
-  const { rows } = await query(
-    `INSERT INTO payments (user_id, product_id, amount_cents)
-     VALUES ($1, $2, $3)
-     RETURNING id`,
-    [userId, product.id, product.price_cents],
-  );
-  const paymentId = rows[0].id;
+  const products = await productService.findActiveByIds(ids);
+  if (products.length !== ids.length) {
+    throw new AppError('Algum e-book do pedido não está mais disponível.', 404);
+  }
+
+  const owned = new Set(await listOwnedProductIds(userId));
+  const alreadyOwned = products.filter((p) => owned.has(Number(p.id)));
+  if (alreadyOwned.length > 0) {
+    const titles = alreadyOwned.map((p) => p.title).join(', ');
+    throw new AppError(`Você já comprou: ${titles}. Remova do carrinho para continuar.`, 409);
+  }
+
+  const totalCents = products.reduce((sum, p) => sum + p.price_cents, 0);
+
+  const paymentId = await withTransaction(async (client) => {
+    const { rows } = await client.query(
+      'INSERT INTO payments (user_id, amount_cents) VALUES ($1, $2) RETURNING id',
+      [userId, totalCents],
+    );
+    for (const product of products) {
+      await client.query(
+        `INSERT INTO payment_items (payment_id, product_id, unit_price_cents)
+         VALUES ($1, $2, $3)`,
+        [rows[0].id, product.id, product.price_cents],
+      );
+    }
+    return rows[0].id;
+  });
+
+  const subject =
+    products.length === 1
+      ? `E-book: ${products[0].title}`
+      : `Pedido Dev Nexus: ${products.length} e-books`;
 
   let charge;
   try {
     charge = await pagsmile.createPixCharge({
       reference: paymentId,
-      amountCents: product.price_cents,
-      subject: `E-book: ${product.title}`,
+      amountCents: totalCents,
+      subject,
       buyerId: userId,
       customer,
     });
@@ -255,9 +352,12 @@ async function simulatePayment({ paymentId, userId, action }) {
 
 module.exports = {
   SIMULATION_ENABLED,
+  MAX_ITEMS_PER_ORDER,
   createPayment,
   getPaymentForUser,
   listPaymentsForUser,
+  listOwnedProductIds,
+  listLibraryForUser,
   syncPaymentStatus,
   receiveNotification,
   simulatePayment,

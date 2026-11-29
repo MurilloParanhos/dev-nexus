@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+
+<div class="section-head">
+  <h1 class="section-title">Minha biblioteca</h1>
+</div>
+
+<% if (books.length === 0) { %>
+  <div class="card empty">
+    <p><strong>Sua biblioteca está vazia.</strong></p>
+    <p class="muted">Os e-books aparecem aqui assim que o pagamento é confirmado.</p>
+    <a href="/" class="btn">Explorar e-books</a>
+  </div>
+<% } else { %>
+  <p class="muted"><%= books.length %> <%= books.length === 1 ? 'e-book comprado' : 'e-books comprados' %></p>
+  <ul class="grid">
+    <% books.forEach((book) => { %>
+      <li class="product">
+        <div class="cover cover--<%= book.cover_theme %>">
+          <span class="cover__label" aria-hidden="true"><%= book.cover_label || book.title.charAt(0) %></span>
+          <% if (book.category_short_name) { %>
+            <span class="cover__tag"><%= book.category_short_name %></span>
+          <% } %>
+        </div>
+        <div class="product__body">
+          <h2 class="product__title"><%= book.title %></h2>
+          <p class="product__author">por <%= book.author %></p>
+          <p class="library__date">
+            <span class="badge badge--approved">Compra confirmada</span>
+            em <%= formatDate(book.purchased_at) %>
+          </p>
+          <div class="product__footer">
+            <a href="/pagamentos/<%= book.payment_id %>" class="btn btn--small btn--secondary">Ver pedido</a>
+          </div>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -8,15 +8,27 @@ const cpf = z
   .transform(onlyDigits)
   .refine(isValidCpf, 'CPF inválido. Confira os números digitados.');
 
-// O preço NÃO é aceito do cliente: só o id do produto. O valor vem do banco.
-// z.coerce converte "2" (texto, vindo de formulário HTML) em 2 (número).
+// id de produto vindo de formulário ("2") ou JSON (2): z.coerce converte para número.
+const productId = z.coerce
+  .number('Produto inválido')
+  .int('Produto inválido')
+  .positive('Produto inválido');
+
+// API: POST /api/payments  { "productIds": [1, 5], "cpf": "..." }
+// O preço NÃO é aceito do cliente: só os ids. Os valores vêm do banco.
 const createPaymentSchema = z.object({
-  productId: z.coerce
-    .number('Produto inválido')
-    .int('Produto inválido')
-    .positive('Produto inválido'),
+  productIds: z
+    .array(productId, 'Informe a lista de e-books (productIds)')
+    .min(1, 'Informe pelo menos um e-book')
+    .max(20, 'No máximo 20 e-books por pedido'),
   cpf,
 });
+
+// Página do carrinho: os e-books vêm do carrinho (sessão); o formulário manda só o CPF.
+const checkoutSchema = z.object({ cpf });
+
+// Adicionar ao carrinho.
+const cartItemSchema = z.object({ productId });
 
 // O id do pagamento é um UUID. Validar antes evita mandar lixo para o banco
 // (o Postgres daria erro de tipo ao comparar texto qualquer com uma coluna UUID).
@@ -35,4 +47,11 @@ const notificationSchema = z.looseObject({
   trade_status: z.string().min(1),
 });
 
-module.exports = { createPaymentSchema, paymentIdSchema, simulateSchema, notificationSchema };
+module.exports = {
+  createPaymentSchema,
+  checkoutSchema,
+  cartItemSchema,
+  paymentIdSchema,
+  simulateSchema,
+  notificationSchema,
+};

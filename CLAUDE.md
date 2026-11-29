@@ -35,7 +35,13 @@ Loja de e-books com pagamento via **Pix**, integrada ao gateway **Pagsmile** em 
 - Toda a comunicação com a Pagsmile fica em `src/services/pagsmile.service.js`. Status interno pago continua `approved` (decisão do usuário). CPF é pedido no checkout e **não é salvo** no banco.
 - Webhook local: expor com ngrok e definir `PUBLIC_BASE_URL` no `.env` (o `notify_url` é `${PUBLIC_BASE_URL}/api/webhooks/pagsmile`).
 
-## Identidade visual (fazer depois da Etapa 5)
+## Identidade visual (atual)
+- Logo: `public/img/logo.svg` (fundo claro) e `public/img/logo-dark.svg` (fundo escuro, livro em #3F3F46); favicon = logo. Wordmark "Dev" (#18181B, 700) + "Nexus" (#52525B, 500) em Outfit; em fundo escuro "Dev" branco e "Nexus" #D4D4D8.
+- Paleta em variáveis no `:root` do `style.css`: `--color-primary` #52525B, `--color-dark` #18181B, `--color-accent` #D4D4D8, `--color-bg` #FAFAFA, `--color-text-on-primary` #FFF + apoio (`--color-primary-hover` #3F3F46, `--color-surface`, `--color-soft` #F4F4F5, `--color-border` #E4E4E7, `--color-muted` #71717A). Nunca usar cor fixa nova fora dessas variáveis.
+- Fontes: Outfit (títulos/marca, `--font-heading`) e Inter (corpo, `--font-body`).
+- Mantidos coloridos por decisão do usuário: capas dos e-books, cores das áreas e cores de status (sucesso/erro/aguardando). Contraste mínimo 4.5:1 verificado.
+
+## Identidade visual — histórico (paleta anterior, substituída)
 - Nome da loja: **Dev Nexus** — slogan "Conectando você ao próximo nível". Não usar nome/logo de empresas como marca da loja (citar o gateway Pagsmile só no rodapé/README).
 - Referência visual do usuário: paleta verde-escuro + laranja + fundo creme, títulos com serifa, cabeçalho com busca, banner, faixa de benefícios, cards com capa colorida por tema, rodapé verde-escuro.
 - Sem recursos falsos: nada de avaliações inventadas, carrinho, newsletter, links mortos; sem logos oficiais de Docker/Node/etc. (capas em gradiente); banner só com CSS. Busca por título/autor é real.
@@ -87,8 +93,12 @@ Nome e descrição, objetivo, tecnologias, como rodar localmente, variáveis de 
 - [x] Etapa 3 — Login e cadastro
 - [x] Etapa 4 — Vitrine/checkout/Pix
 - [x] Integração com a Pagsmile (sandbox)
+- [x] Áreas (categorias): tabela `categories` (1:N com `products`), página `/areas/:slug`, menu de áreas, 7 áreas (Desenvolvimento Web, Back-end, IA, Redes, Cibersegurança, Dados, DevOps e Cloud) e 20 e-books no seed
+- [x] Layout novo: faixa de aviso (cookie `announcement_closed`, texto em `ANNOUNCEMENT` no `src/app.js`), cabeçalho com menu da conta (iniciais), menu lateral (`partials/sidebar.ejs`, `public/js/layout.js`), selo de área (`categories.badge`), boas-vindas e `/minha-biblioteca`
+- [x] Carrinho: sessão (`req.session.cart`, só ids; mantido no login), `/carrinho`, pagamento exige login; pedido N:N via `payment_items` (`payments.product_id` não existe mais); API `POST /api/payments` recebe `{ productIds, cpf }`; e-book já comprado não entra no carrinho. Ids de produto têm "buracos" (o upsert do seed consome a sequência) — nunca assumir ids fixos.
 - [x] Etapa 5 — Status, webhook, histórico
-- [x] Visual Dev Nexus (entre a 5 e a 6) — fontes do Google Fonts (Fraunces + Manrope): a CSP da Etapa 6 precisa liberar fonts.googleapis.com e fonts.gstatic.com, e `img-src data:` (QR Code)
+- [x] Visual Dev Nexus (entre a 5 e a 6) — fontes do Google Fonts: a CSP libera fonts.googleapis.com e fonts.gstatic.com, e `img-src data:` (QR Code)
+- [x] Nova identidade visual: logo SVG com `</>`, paleta preto/prata (variáveis `--color-*`), fontes Outfit + Inter
 - [x] Etapa 6 — Erros, validação, segurança (rate limit desligado com NODE_ENV=test; Swagger na Etapa 7 vai precisar de CSP própria em /api-docs)
 - [ ] Etapa 7 — Testes, Swagger, Docker, CI
 - [ ] Etapa 8 — README

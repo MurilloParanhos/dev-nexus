@@ -8,16 +8,34 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
 
+  <% if (announcement) { %>
+    <div class="announce" data-announcement-id="<%= announcement.id %>" role="region" aria-label="Aviso">
+      <p class="announce__text">
+        <span aria-hidden="true">🎉</span>
+        <%= announcement.text %>
+        <a href="<%= announcement.href %>"><%= announcement.linkText %> →</a>
+      </p>
+      <button type="button" class="announce__close" data-announce-close aria-label="Fechar aviso">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  <% } %>
+
   <header class="topbar">
-    <div class="container topbar__inner">
+    <div class="topbar__inner">
+      <button type="button" class="menu-toggle" data-sidebar-open
+              aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
       <a href="/" class="logo" aria-label="Dev Nexus — página inicial">
-        <%- include('logo-icon') %>
+        <img src="/img/logo.svg" class="logo__icon" alt="" width="38" height="38">
         <span class="logo__text"><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
       </a>
 
@@ -25,30 +43,56 @@
         <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <label for="busca" class="sr-only">Buscar e-books</label>
         <input id="busca" type="search" name="q" value="<%= searchQuery %>"
-               placeholder="Título, autor ou assunto..." maxlength="100" autocomplete="off">
+               placeholder="Pesquisar por título, autor ou assunto..." maxlength="100" autocomplete="off">
         <button type="submit" class="search__btn">Buscar</button>
       </form>
 
       <nav class="nav" aria-label="Conta">
+        <a href="/carrinho" class="cart-link <%= currentPath === '/carrinho' ? 'is-active' : '' %>"
+           aria-label="Carrinho: <%= cartCount %> <%= cartCount === 1 ? 'e-book' : 'e-books' %>">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6.2"/></svg>
+          <% if (cartCount > 0) { %><span class="cart-link__count" aria-hidden="true"><%= cartCount %></span><% } %>
+        </a>
         <% if (currentUser) { %>
-          <a href="/meus-pedidos" class="nav__link">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
-            Meus pedidos
-          </a>
-          <span class="nav__user" title="<%= currentUser.email %>">Olá, <%= currentUser.name.split(' ')[0] %></span>
-          <form action="/logout" method="post" class="inline-form">
-            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-            <button type="submit" class="nav__link nav__button">Sair</button>
-          </form>
+          <a href="/meus-pedidos" class="nav__link nav__link--hide-sm">Meus pedidos</a>
+
+          <%# <details> abre e fecha sem JavaScript; o JS só fecha ao clicar fora. %>
+          <details class="user-menu" data-user-menu>
+            <summary class="avatar" aria-label="Menu da conta de <%= currentUser.name %>">
+              <%= initials(currentUser.name) %>
+            </summary>
+            <div class="user-menu__panel">
+              <div class="user-menu__head">
+                <span class="avatar avatar--lg" aria-hidden="true"><%= initials(currentUser.name) %></span>
+                <div>
+                  <strong><%= currentUser.name %></strong>
+                  <span class="muted small"><%= currentUser.email %></span>
+                </div>
+              </div>
+              <a href="/minha-biblioteca">Minha biblioteca</a>
+              <a href="/meus-pedidos">Meus pedidos</a>
+              <form action="/logout" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                <button type="submit">Sair</button>
+              </form>
+            </div>
+          </details>
         <% } else { %>
-          <a href="/login" class="nav__link">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-            Entrar
-          </a>
+          <a href="/login" class="nav__link">Entrar</a>
           <a href="/cadastro" class="btn btn--small">Criar conta</a>
         <% } %>
       </nav>
     </div>
   </header>
 
-  <main id="conteudo" class="container main">
+  <div class="layout">
+    <%- include('sidebar') %>
+
+    <div class="layout__main">
+      <main id="conteudo" class="container main">
+        <% if (flash) { %>
+          <div class="alert alert--<%= flash.type %> flash" role="status">
+            <%= flash.message %>
+            <% if (flash.link) { %><a href="<%= flash.link.href %>"><%= flash.link.text %> →</a><% } %>
+          </div>
+        <% } %>

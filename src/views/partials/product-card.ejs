@@ -1,0 +1,39 @@
+<%#
+  Card de um e-book (vitrine e página de área).
+  Uso: include('partials/product-card', { product })
+  O botão tem 3 estados: "Na biblioteca" (já comprado), "No carrinho" ou "Adicionar".
+%>
+<% const productId = Number(product.id); %>
+<li class="product">
+  <div class="cover cover--<%= product.cover_theme %>">
+    <span class="cover__label" aria-hidden="true"><%= product.cover_label || product.title.charAt(0) %></span>
+    <% if (product.category_slug) { %>
+      <a href="/areas/<%= product.category_slug %>" class="cover__tag"
+         title="<%= product.category_name %>"><%= product.category_short_name %></a>
+    <% } %>
+  </div>
+  <div class="product__body">
+    <h3 class="product__title"><%= product.title %></h3>
+    <p class="product__author">por <%= product.author %></p>
+    <p class="product__description"><%= product.description %></p>
+    <div class="product__footer">
+      <span class="price"><%= formatBRL(product.price_cents) %></span>
+
+      <% if (ownedIds.includes(productId)) { %>
+        <a href="/minha-biblioteca" class="btn btn--small btn--owned">✓ Na biblioteca</a>
+      <% } else if (cartIds.includes(productId)) { %>
+        <a href="/carrinho" class="btn btn--small btn--incart">✓ No carrinho</a>
+      <% } else { %>
+        <form action="/carrinho/itens" method="post" class="product__add">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <input type="hidden" name="productId" value="<%= productId %>">
+          <input type="hidden" name="returnTo" value="<%= currentUrl %>">
+          <button type="submit" class="btn btn--small" aria-label="Adicionar <%= product.title %> ao carrinho">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6.2"/></svg>
+            Adicionar
+          </button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</li>

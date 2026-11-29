@@ -16,7 +16,9 @@
   </p>
 
   <dl class="summary">
-    <div><dt>E-book</dt><dd><%= payment.product.title %></dd></div>
+    <% payment.items.forEach((item) => { %>
+      <div><dt><%= item.title %></dt><dd><%= formatBRL(item.unitPriceCents) %></dd></div>
+    <% }) %>
     <div class="summary__total"><dt>Total</dt><dd><%= formatBRL(payment.amountCents) %></dd></div>
   </dl>
 
@@ -57,19 +59,26 @@
       </div>
     <% } %>
   <% } else if (payment.status === 'approved') { %>
-    <div class="alert alert--success">Pagamento confirmado! Obrigado pela compra.</div>
-  <% } else if (payment.status === 'declined') { %>
-    <div class="alert alert--error">
-      O pagamento foi recusado. <a href="/checkout/<%= payment.product.slug %>">Tentar novamente</a>
+    <div class="alert alert--success">
+      Pagamento confirmado! Obrigado pela compra. <a href="/minha-biblioteca">Ver na minha biblioteca →</a>
     </div>
-  <% } else if (payment.status === 'expired') { %>
-    <div class="alert alert--error">
-      O prazo para pagar este Pix terminou. <a href="/checkout/<%= payment.product.slug %>">Gerar um novo Pix</a>
-    </div>
-  <% } else if (payment.status === 'failed') { %>
-    <div class="alert alert--error">
-      Não foi possível gerar o Pix. <a href="/checkout/<%= payment.product.slug %>">Tentar novamente</a>
-    </div>
+  <% } else { %>
+    <%
+      const messages = {
+        declined: 'O pagamento foi recusado.',
+        expired: 'O prazo para pagar este Pix terminou.',
+        failed: 'Não foi possível gerar o Pix.',
+        cancelled: 'Este pagamento foi cancelado.',
+        refunded: 'Este pagamento foi estornado.',
+      };
+    %>
+    <div class="alert alert--error"><%= messages[payment.status] || 'Este pagamento não está mais ativo.' %></div>
+    <% if (['declined', 'expired', 'failed', 'cancelled'].includes(payment.status)) { %>
+      <form action="/pagamentos/<%= payment.id %>/refazer" method="post" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <button type="submit" class="btn btn--block">Colocar estes e-books no carrinho de novo</button>
+      </form>
+    <% } %>
   <% } %>
 
   <p class="muted small">

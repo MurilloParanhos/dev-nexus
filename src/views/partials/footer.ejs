@@ -1,39 +1,44 @@
-  </main>
+      </main>
 
-  <footer class="footer">
-    <div class="container footer__grid">
-      <div class="footer__brand">
-        <a href="/" class="logo logo--light">
-          <%- include('logo-icon') %>
-          <span class="logo__text"><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
-        </a>
-        <p>Conectando você ao próximo nível.</p>
-      </div>
+      <footer class="footer">
+        <div class="container footer__grid">
+          <div class="footer__brand">
+            <a href="/" class="logo logo--light">
+              <img src="/img/logo-dark.svg" class="logo__icon" alt="" width="38" height="38">
+              <span class="logo__text"><span class="logo__dev">Dev</span> <span class="logo__nexus">Nexus</span></span>
+            </a>
+            <p>Conectando você ao próximo nível.</p>
+          </div>
 
-      <nav class="footer__col" aria-label="Loja">
-        <h2>Loja</h2>
-        <a href="/#catalogo">Catálogo</a>
-      </nav>
+          <nav class="footer__col" aria-label="Loja">
+            <h2>Loja</h2>
+            <a href="/#catalogo">Catálogo</a>
+          </nav>
 
-      <nav class="footer__col" aria-label="Sua conta">
-        <h2>Sua conta</h2>
-        <% if (currentUser) { %>
-          <a href="/meus-pedidos">Meus pedidos</a>
-        <% } else { %>
-          <a href="/login">Entrar</a>
-          <a href="/cadastro">Criar conta</a>
-        <% } %>
-      </nav>
+          <nav class="footer__col" aria-label="Sua conta">
+            <h2>Sua conta</h2>
+            <% if (currentUser) { %>
+              <a href="/minha-biblioteca">Minha biblioteca</a>
+              <a href="/meus-pedidos">Meus pedidos</a>
+            <% } else { %>
+              <a href="/login">Entrar</a>
+              <a href="/cadastro">Criar conta</a>
+            <% } %>
+          </nav>
 
-      <div class="footer__notice">
-        <h2>Ambiente de testes</h2>
-        <p>Pagamentos via Pix processados no sandbox do gateway <strong>Pagsmile</strong>. Nenhuma cobrança real é feita.</p>
-      </div>
+          <div class="footer__notice">
+            <h2>Ambiente de testes</h2>
+            <p>Pagamentos via Pix processados no sandbox do gateway <strong>Pagsmile</strong>. Nenhuma cobrança real é feita.</p>
+          </div>
+        </div>
+
+        <div class="footer__bottom">
+          <div class="container">© 2026 Dev Nexus · Projeto de portfólio.</div>
+        </div>
+      </footer>
     </div>
+  </div>
 
-    <div class="footer__bottom">
-      <div class="container">© 2026 Dev Nexus · Projeto de portfólio.</div>
-    </div>
-  </footer>
+  <script src="/js/layout.js"></script>
 </body>
 </html>

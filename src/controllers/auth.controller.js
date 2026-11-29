@@ -2,6 +2,7 @@ const { z } = require('zod');
 const authService = require('../services/auth.service');
 const AppError = require('../errors/AppError');
 const { registerSchema, loginSchema } = require('../validators/auth.schemas');
+const safeRedirect = require('../utils/safeRedirect');
 
 // Converte o erro do zod em { campo: 'mensagem' } para mostrar ao lado de cada campo.
 function fieldErrors(zodError) {
@@ -9,20 +10,18 @@ function fieldErrors(zodError) {
   return Object.fromEntries(Object.entries(errors).map(([field, msgs]) => [field, msgs[0]]));
 }
 
-// Só aceita redirecionar para caminhos internos ("/algo"). Sem essa checagem,
-// alguém poderia mandar um link que, após o login, leva a vítima para um site falso.
-function safeRedirect(path) {
-  return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/';
-}
-
 // Inicia a sessão do usuário logado.
 // regenerate() troca o ID da sessão no login: protege contra "session fixation"
 // (quando um atacante planta um ID de sessão conhecido no navegador da vítima).
+// Como o regenerate() apaga a sessão antiga, guardamos o carrinho antes e
+// colocamos de volta na sessão nova — assim quem montou o carrinho sem login não perde nada.
 function startSession(req, user) {
+  const cart = req.session.cart;
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => {
       if (err) return reject(err);
       req.session.user = user;
+      if (cart) req.session.cart = cart;
       req.session.save((saveErr) => (saveErr ? reject(saveErr) : resolve()));
     });
   });
@@ -47,8 +46,10 @@ async function register(req, res) {
 
   try {
     const user = await authService.register(parsed.data);
+    // Como no login: volta para onde a pessoa estava (ex.: o carrinho).
+    const returnTo = safeRedirect(req.session.returnTo);
     await startSession(req, user);
-    return res.redirect('/');
+    return res.redirect(returnTo);
   } catch (err) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).render('auth/register', {
